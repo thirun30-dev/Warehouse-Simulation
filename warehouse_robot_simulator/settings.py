@@ -1,0 +1,20 @@
+# Screen Settings
+WINDOW_WIDTH = 1000
+WINDOW_HEIGHT = 800
+FPS = 60
+
+# Grid Settings
+ROWS = 20
+COLS = 20
+CELL_SIZE = 40
+
+# Colors
+WHITE = (245, 245, 245)
+BLACK = (30, 30, 30)
+GRAY = (180, 180, 180)
+
+BLUE = (52, 152, 219)
+GREEN = (46, 204, 113)
+YELLOW = (241, 196, 15)
+BROWN = (160, 82, 45)
+RED = (231, 76, 60)
