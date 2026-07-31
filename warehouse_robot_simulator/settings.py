@@ -49,3 +49,39 @@ ACCENT_BLUE   = NEON_CYAN
 ACCENT_GREEN  = NEON_GREEN
 ACCENT_YELLOW = NEON_YELLOW
 ACCENT_RED    = NEON_PINK
+
+# ── Additional neons ─────────────────────────────────────────────────
+NEON_PURPLE = (180,  80, 255)
+NEON_BLUE   = ( 30, 120, 255)
+
+# ── Phase 2 – Fleet Settings ─────────────────────────────────────────
+N_ROBOTS            = 3          # default fleet size
+TASK_SPAWN_INTERVAL = 180        # ticks between auto-generated tasks
+MAX_TASKS_IN_QUEUE  = 10         # cap on pending tasks
+ROBOT_MOVE_INTERVAL = 10         # move 1 cell every N ticks  (~6 cells/s at 60 FPS)
+PICKUP_TICKS        = 15         # animation ticks for picking up a package
+DELIVER_TICKS       = 15         # animation ticks for completing a delivery
+ROBOT_BATTERY_DRAIN = 0.02       # battery % lost per step
+
+# Fixed delivery bays (row, col) – three drop-off zones along the bottom
+DELIVERY_ZONES = [(18, 2), (18, 10), (18, 17)]
+
+# Per-robot colour palette – index by (robot_id - 1)
+ROBOT_COLORS = [
+    (255, 140,   0),   # R1 – neon orange
+    (  0, 220, 200),   # R2 – neon cyan
+    (255,  30, 140),   # R3 – neon pink
+    (  0, 220,  90),   # R4 – neon green
+    (180,  80, 255),   # R5 – neon purple
+]
+
+# State badge colours  {state: (foreground, background)}
+STATE_COLORS = {
+    "IDLE":                 (( 0, 220,  90), ( 0, 28, 14)),
+    "TASK_ASSIGNED":        (( 0, 220, 200), ( 0, 22, 32)),
+    "MOVING_TO_PACKAGE":    (( 0, 220, 200), ( 0, 22, 32)),
+    "PICKING_UP":           ((225, 195,  0), (34, 28,  0)),
+    "MOVING_TO_DELIVERY":   ((225, 195,  0), (34, 28,  0)),
+    "DELIVERING":           ((255,  30, 140), (38, 0, 22)),
+    "TASK_COMPLETE":        (( 0, 220,  90), ( 0, 28, 14)),
+}
