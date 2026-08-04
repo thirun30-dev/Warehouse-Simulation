@@ -32,6 +32,7 @@ class Robot:
         self.deliveries       = 0
         self.distance_travelled = 0
         self.waiting_time     = 0   # ticks blocked by another robot
+        self.replan_count     = 0   # how many times this robot has replanned
 
         # Internal timers
         self._move_counter   = 0   # ticks since last step
@@ -88,8 +89,12 @@ class Robot:
         return True
 
     def needs_replan(self):
-        """True when the robot has been stuck long enough to warrant a new path."""
-        return self._wait_counter >= 30
+        """
+        True when the robot has been stuck long enough to warrant a new path.
+        Threshold is 8 ticks (≈ 1.3 s at 60 FPS with ROBOT_MOVE_INTERVAL=10)
+        so alternate routes are found quickly instead of long blocking waits.
+        """
+        return self._wait_counter >= 8
 
     # ------------------------------------------------------------------
     # Drawing

@@ -2,8 +2,15 @@
 collision_manager.py – Cell-reservation-based collision avoidance.
 
 Each robot claims the cell it is about to enter.  Before moving, a robot
-checks whether the target cell is free.  Deadlock detection resolves mutual
-head-on conflicts by asking the lower-id robot to replan.
+checks whether the target cell is free.  Deadlock detection resolves
+multi-robot wait cycles by asking the highest-id robot in each cycle to
+replan via an alternate (avoidance-aware) path.
+
+Changes vs. original:
+  • detect_deadlocks() now finds arbitrary-length wait cycles (not just
+    head-on pairs) using a dependency-graph traversal.
+  • get_reservations_snapshot() exposes a read-only copy of the current
+    reservation table so the pathfinder can avoid occupied cells.
 """
 
 
@@ -43,36 +50,113 @@ class CollisionManager:
         return holder is not None and holder != robot_id
 
     # ------------------------------------------------------------------
-    # Deadlock Detection
+    # Snapshot for Cooperative Pathfinding
+    # ------------------------------------------------------------------
+
+    def get_reservations_snapshot(self):
+        """
+        Return a read-only copy of the current reservation table.
+        Format:  { (row, col): robot_id, ... }
+        Pass this to astar_avoid() so it can route around live robots.
+        """
+        return dict(self.reservations)
+
+    # ------------------------------------------------------------------
+    # Deadlock Detection  (cycle-based)
     # ------------------------------------------------------------------
 
     def detect_deadlocks(self, robots):
         """
-        Identify robots caught in a mutual head-on deadlock (A wants B's
-        cell and B wants A's cell simultaneously).
+        Identify all robots caught in wait cycles.
 
-        Returns a list of robot_ids that should replan.  The lower-id robot
-        in each conflicting pair is chosen to yield.
+        A wait cycle exists when a chain of robots each want the cell
+        currently held by the next robot in the chain, forming a loop.
+        Examples:
+            A → B → A          (original head-on case)
+            A → B → C → A      (three-robot cycle)
+
+        Algorithm:
+            1. Build a directed graph: robot_id → robot_id_it_is_waiting_for
+            2. Find all strongly-connected components (SCCs) of size ≥ 2
+               using iterative DFS (Tarjan-style).
+            3. For each SCC, return the robot with the *highest* id to
+               replan — it will use astar_avoid() to find a detour.
+
+        Returns a list of robot_ids that should replan.
         """
-        deadlocked = []
-        robot_map  = {r.robot_id: r for r in robots}
+        # Build wait-for graph: robot_id → id of robot holding its next cell
+        robot_map = {r.robot_id: r for r in robots}
+        wait_for  = {}   # robot_id → robot_id
 
         for robot in robots:
             if not robot.path:
                 continue
-
             next_cell = robot.path[0]
             holder_id = self.reservations.get(next_cell)
             if holder_id is None or holder_id == robot.robot_id:
                 continue
+            # This robot is blocked by holder_id
+            wait_for[robot.robot_id] = holder_id
 
-            holder = robot_map.get(holder_id)
-            if holder is None or not holder.path:
+        if not wait_for:
+            return []
+
+        # Find cycles in wait_for using iterative path-following
+        in_cycle  = set()
+        visited   = set()
+
+        for start_id in list(wait_for.keys()):
+            if start_id in visited:
                 continue
+            # Walk the chain from start_id; detect a loop
+            path    = []
+            path_set = {}
+            cur     = start_id
+            while cur in wait_for and cur not in visited:
+                if cur in path_set:
+                    # Found a cycle – collect all members in the loop
+                    cycle_start_idx = path_set[cur]
+                    cycle_members   = path[cycle_start_idx:]
+                    in_cycle.update(cycle_members)
+                    break
+                path_set[cur] = len(path)
+                path.append(cur)
+                cur = wait_for[cur]
+            visited.update(path)
 
-            # Deadlock: holder's next step is our current cell
-            if holder.path[0] == (robot.row, robot.col):
-                if robot.robot_id < holder_id:
-                    deadlocked.append(robot.robot_id)
+        if not in_cycle:
+            return []
+
+        # Group cycle members and pick one robot per cycle to replan.
+        # Strategy: highest-id robot in each connected component yields.
+        # We re-walk to group them, but for simplicity just return the
+        # highest-id from the whole in_cycle set per connected component.
+        components = []
+        remaining  = set(in_cycle)
+
+        while remaining:
+            # BFS to collect one component
+            comp  = set()
+            queue = [next(iter(remaining))]
+            while queue:
+                node = queue.pop()
+                if node in comp:
+                    continue
+                comp.add(node)
+                # Follow forward edge
+                nxt = wait_for.get(node)
+                if nxt and nxt in remaining:
+                    queue.append(nxt)
+                # Follow back edge (who waits for node?)
+                for rid, wid in wait_for.items():
+                    if wid == node and rid in remaining:
+                        queue.append(rid)
+            remaining -= comp
+            components.append(comp)
+
+        deadlocked = []
+        for comp in components:
+            # The highest-id robot in the cycle yields and replans
+            deadlocked.append(max(comp))
 
         return deadlocked

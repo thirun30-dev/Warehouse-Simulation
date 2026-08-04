@@ -3,12 +3,18 @@ robot_manager.py – Fleet controller.
 
 Owns all Robot instances and drives the per-tick state machine.
 Path planning is centralised here so robots stay pure data/movement objects.
+
+Key change: all replanning now uses astar_avoid() (cooperative A*) which
+routes around cells currently reserved by other robots.  Plain astar() is
+only used for the very first path assignment when idle robots get a task.
+If astar_avoid() can find no detour (fully boxed in), it falls back to
+plain astar() so the robot is never permanently stranded.
 """
 
 import random
 from settings import *
 from robot import Robot
-from pathfinding import astar
+from pathfinding import astar, astar_avoid
 
 
 class RobotManager:
@@ -47,6 +53,8 @@ class RobotManager:
     def assign_task(self, robot, task, warehouse):
         """
         Give *task* to *robot*: plan A* path to pickup and set state.
+        Uses plain astar() for initial assignment (robots are usually
+        spread out at this point).
         (task.assign() is already called by TaskManager before this.)
         """
         robot.task = task
@@ -55,29 +63,56 @@ class RobotManager:
         robot.state = "MOVING_TO_PACKAGE"
 
     # ------------------------------------------------------------------
+    # Cooperative Replanning Helper
+    # ------------------------------------------------------------------
+
+    def _replan_robot(self, robot, warehouse, collision_manager, goal):
+        """
+        Replan *robot*'s path toward *goal* using cooperative A*.
+        Routes around all other robots' currently reserved cells.
+        Falls back to plain A* if no avoidance path exists.
+        Increments robot.replan_count for diagnostics.
+        """
+        snapshot = collision_manager.get_reservations_snapshot()
+        new_path = astar_avoid(
+            warehouse,
+            (robot.row, robot.col),
+            goal,
+            snapshot,
+            robot.robot_id,
+        )
+        # Fallback: no avoidance detour possible – use plain A* so the
+        # robot can still make progress (move timing will handle collisions)
+        if not new_path:
+            new_path = astar(warehouse, (robot.row, robot.col), goal)
+
+        robot.set_path(new_path)
+        robot.replan_count += 1
+
+    # ------------------------------------------------------------------
     # Simulation Update
     # ------------------------------------------------------------------
 
     def update_all(self, warehouse, collision_manager, task_manager):
         """
         Drive the state machine for every robot for one simulation tick.
-        Also resolves detected deadlocks via path replanning.
+        Also resolves detected deadlocks via cooperative path replanning.
         """
         for robot in self.robots:
             self._update_robot(robot, warehouse, collision_manager, task_manager)
 
-        # Deadlock resolution
+        # Deadlock resolution – cycle-detected robots replan with avoidance
         deadlocked = collision_manager.detect_deadlocks(self.robots)
         for rid in deadlocked:
             robot = self.get_robot(rid)
             if robot is None or robot.task is None:
                 continue
             if robot.state == "MOVING_TO_PACKAGE":
-                new_path = astar(warehouse, (robot.row, robot.col), robot.task.pickup_pos)
-                robot.set_path(new_path)
+                self._replan_robot(robot, warehouse, collision_manager,
+                                   robot.task.pickup_pos)
             elif robot.state == "MOVING_TO_DELIVERY":
-                new_path = astar(warehouse, (robot.row, robot.col), robot.task.delivery_pos)
-                robot.set_path(new_path)
+                self._replan_robot(robot, warehouse, collision_manager,
+                                   robot.task.delivery_pos)
 
     def _update_robot(self, robot, warehouse, collision_manager, task_manager):
         """Single-robot state machine update."""
@@ -90,23 +125,22 @@ class RobotManager:
         elif robot.state == "MOVING_TO_PACKAGE":
             robot.try_move(collision_manager)
 
-            # Stuck? Force a replan
+            # Stuck? Replan cooperatively (avoids other robots)
             if robot.needs_replan() and robot.task:
-                new_path = astar(warehouse, (robot.row, robot.col), robot.task.pickup_pos)
-                robot.set_path(new_path)
+                self._replan_robot(robot, warehouse, collision_manager,
+                                   robot.task.pickup_pos)
 
             # No path remaining → check arrival
             if not robot.path:
                 if robot.task and (robot.row, robot.col) == robot.task.pickup_pos:
                     # Arrived at pickup
-                    robot.state          = "PICKING_UP"
+                    robot.state           = "PICKING_UP"
                     robot._action_counter = 0
                     task_manager.start_task(robot.task)
                 elif robot.task:
-                    # Path exhausted but not at target (shouldn't happen normally)
-                    # Replan immediately
-                    new_path = astar(warehouse, (robot.row, robot.col), robot.task.pickup_pos)
-                    robot.set_path(new_path)
+                    # Path exhausted but not at target – replan immediately
+                    self._replan_robot(robot, warehouse, collision_manager,
+                                       robot.task.pickup_pos)
 
         # ── PICKING UP ────────────────────────────────────────────────
         elif robot.state == "PICKING_UP":
@@ -114,7 +148,9 @@ class RobotManager:
             if robot._action_counter >= PICKUP_TICKS:
                 robot.carrying = True
                 if robot.task:
-                    path = astar(warehouse, (robot.row, robot.col), robot.task.delivery_pos)
+                    path = astar(warehouse,
+                                 (robot.row, robot.col),
+                                 robot.task.delivery_pos)
                     robot.set_path(path)
                 robot.state = "MOVING_TO_DELIVERY"
 
@@ -122,18 +158,19 @@ class RobotManager:
         elif robot.state == "MOVING_TO_DELIVERY":
             robot.try_move(collision_manager)
 
+            # Stuck? Replan cooperatively
             if robot.needs_replan() and robot.task:
-                new_path = astar(warehouse, (robot.row, robot.col), robot.task.delivery_pos)
-                robot.set_path(new_path)
+                self._replan_robot(robot, warehouse, collision_manager,
+                                   robot.task.delivery_pos)
 
             if not robot.path:
                 if robot.task and (robot.row, robot.col) == robot.task.delivery_pos:
                     # Arrived at delivery zone
-                    robot.state          = "DELIVERING"
+                    robot.state           = "DELIVERING"
                     robot._action_counter = 0
                 elif robot.task:
-                    new_path = astar(warehouse, (robot.row, robot.col), robot.task.delivery_pos)
-                    robot.set_path(new_path)
+                    self._replan_robot(robot, warehouse, collision_manager,
+                                       robot.task.delivery_pos)
 
         # ── DELIVERING ────────────────────────────────────────────────
         elif robot.state == "DELIVERING":
