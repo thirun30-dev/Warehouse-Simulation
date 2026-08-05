@@ -1,355 +1,212 @@
-# 🤖 Intelligent Warehouse Robot Simulator
+# Intelligent Warehouse Robot Simulator
 
-> A modular, scalable, and intelligent warehouse automation simulator built with **Python** and **Pygame**, featuring autonomous mobile robots, A* path planning, multi-robot fleet management, task allocation, and collision avoidance.
+An advanced **Python-based warehouse automation simulator** that models autonomous mobile robots (AMRs) operating inside a modern fulfillment center. The project demonstrates intelligent robot navigation, multi-robot coordination, task scheduling, collision avoidance, and real-time warehouse visualization using **Pygame**.
 
-![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
-![Pygame](https://img.shields.io/badge/Pygame-2.x-green.svg)
-![License](https://img.shields.io/badge/License-MIT-yellow.svg)
-![Status](https://img.shields.io/badge/Status-Phase%202-blue)
+Inspired by industrial warehouse automation systems used by companies like Amazon, the simulator provides a modular framework for experimenting with robotics algorithms, fleet management strategies, and autonomous logistics.
 
 ---
 
-# 📌 Project Overview
+## Overview
 
-The **Intelligent Warehouse Robot Simulator** is a software simulation of an autonomous warehouse system inspired by modern fulfillment centers. It demonstrates how intelligent mobile robots navigate warehouse environments, collect packages, avoid obstacles, deliver items efficiently, and coordinate as a fleet.
+The Intelligent Warehouse Robot Simulator recreates the workflow of an automated warehouse where multiple robots receive pickup and delivery tasks, compute optimal routes, avoid collisions, and transport packages between storage locations and delivery points.
 
-The simulator is designed with a modular object-oriented architecture, allowing each subsystem—including robot management, task scheduling, path planning, rendering, and analytics—to evolve independently.
-
-The project progresses from a **single autonomous robot (Level 1)** to a **multi-robot warehouse fleet (Phase 2)** with centralized task management and collision avoidance.
+The project is designed with scalability in mind, allowing developers to gradually integrate more advanced robotics concepts such as dynamic path planning, battery management, charging stations, AI-based scheduling, ROS integration, and digital twins.
 
 ---
 
-# 🎯 Objectives
+## Features
 
-* Simulate warehouse automation using autonomous robots.
-* Implement optimal navigation using the A* search algorithm.
-* Support multiple robots operating simultaneously.
-* Demonstrate intelligent task allocation.
-* Prevent robot collisions using reservation-based navigation.
-* Visualize warehouse operations in real time.
-* Provide a scalable architecture for future AI and robotics research.
+### Autonomous Robot Navigation
 
----
+* Grid-based warehouse environment
+* A* pathfinding algorithm
+* Optimal route generation
+* Smooth movement simulation
 
-# ✨ Features
+### Multi-Robot Coordination
 
-## Level 1
-
-* Autonomous warehouse robot
-* Warehouse grid simulation
-* Shelf obstacle generation
-* A* path planning
-* Automatic package pickup
-* Delivery zone navigation
-* Continuous mission execution
-* Modular object-oriented architecture
-* Real-time visualization with Pygame
-
-## Phase 2
-
-* Multi-robot fleet
-* Robot Manager
-* Task Manager
-* Scheduler
-* Collision Manager
-* Fleet dashboard
-* Warehouse analytics
-* Performance statistics
-* Task queue
-* Multiple simultaneous delivery missions
-
----
-
-# 🏗 System Architecture
-
-```text
-                           Warehouse Simulator
-
-                                  │
-         ┌────────────────────────┼────────────────────────┐
-         │                        │                        │
-         ▼                        ▼                        ▼
- Rendering Engine         Simulation Engine       Analytics Engine
-         │                        │                        │
-         │                        ▼                        │
-         │                Warehouse Controller             │
-         │                        │                        │
-         ├──────────────┬─────────┼─────────┬──────────────┤
-         ▼              ▼         ▼         ▼              ▼
- Warehouse        Robot Manager Task Manager Collision  Statistics
- Renderer                                       Manager
-                             │
-                 ┌───────────┼───────────┐
-                 ▼           ▼           ▼
-             Robot 1     Robot 2     Robot 3
-```
-
----
-
-# 📂 Project Structure
-
-```text
-warehouse_robot_simulator/
-
-├── main.py
-├── settings.py
-├── warehouse.py
-├── robot.py
-├── robot_manager.py
-├── package.py
-├── task.py
-├── task_manager.py
-├── scheduler.py
-├── collision_manager.py
-├── pathfinding.py
-├── renderer.py
-├── analytics.py
-├── dashboard.py
-├── utils.py
-│
-├── assets/
-│   ├── robots/
-│   ├── packages/
-│   ├── warehouse/
-│   └── ui/
-│
-├── maps/
-│
-├── screenshots/
-│
-└── README.md
-```
-
----
-
-# 🤖 Robot State Machine
-
-```text
-                IDLE
-                  │
-                  ▼
-        TASK ASSIGNED
-                  │
-                  ▼
-      MOVING TO PACKAGE
-                  │
-                  ▼
-          PICKING UP
-                  │
-                  ▼
-    MOVING TO DELIVERY
-                  │
-                  ▼
-         DELIVERING
-                  │
-                  ▼
-          TASK COMPLETE
-                  │
-                  ▼
-                IDLE
-```
-
----
-
-# 📦 Warehouse Workflow
-
-```text
-Package Generated
-        │
-        ▼
-Task Created
-        │
-        ▼
-Task Queue
-        │
-        ▼
-Scheduler
-        │
-        ▼
-Nearest Available Robot
-        │
-        ▼
-A* Path Planning
-        │
-        ▼
-Collision Manager
-        │
-        ▼
-Robot Navigation
-        │
-        ▼
-Package Pickup
-        │
-        ▼
-Package Delivery
-        │
-        ▼
-Mission Complete
-```
-
----
-
-# 🧠 Algorithms Used
-
-### A* Search
-
-Used to compute the shortest collision-free path between the robot's current position and its destination.
-
-### Task Allocation
-
-Current strategy:
-
-* Nearest Idle Robot First
-
-Future strategies:
-
-* Hungarian Algorithm
-* Genetic Algorithm
-* Priority Scheduling
-* Reinforcement Learning
+* Fleet management system
+* Intelligent task assignment
+* Robot state management
+* Parallel robot execution
 
 ### Collision Avoidance
 
-* Cell reservation
-* Waiting strategy
-* Deadlock detection
-* Path replanning
+* Reservation-based movement
+* Conflict detection
+* Waiting and rerouting strategies
+* Safe navigation in shared spaces
+
+### Warehouse Simulation
+
+* Interactive warehouse visualization
+* Storage racks and obstacles
+* Pickup and delivery locations
+* Real-time simulation updates
+
+### Task Scheduling
+
+* Task queue management
+* Nearest available robot allocation
+* Efficient workload distribution
+* Dynamic task execution
+
+### Dashboard & Analytics
+
+* Active robot monitoring
+* Task statistics
+* Warehouse performance metrics
+* Simulation status visualization
 
 ---
 
-# 📊 Dashboard
-
-The simulator dashboard displays:
-
-* Fleet status
-* Robot positions
-* Current missions
-* Active task queue
-* Packages delivered
-* Distance travelled
-* Simulation timer
-* Robot utilization
-* Collision statistics
-* FPS
-
----
-
-# 🛠 Technology Stack
-
-| Component            | Technology                  |
-| -------------------- | --------------------------- |
-| Programming Language | Python 3.11                 |
-| Graphics             | Pygame                      |
-| Path Planning        | A* Search                   |
-| Architecture         | Object-Oriented Programming |
-| Data Structures      | Priority Queue (heapq)      |
-| Visualization        | Pygame Rendering            |
-
----
-
-# 🚀 Future Enhancements
-
-* Dynamic obstacle avoidance
-* Battery management
-* Charging stations
-* Warehouse map editor
-* Inventory management
-* Fleet optimization
-* ROS 2 integration
-* Gazebo simulation
-* SLAM-based navigation
-* Digital Twin warehouse
-* Reinforcement learning navigation
-* Cloud-based monitoring dashboard
-* REST API for warehouse control
-* Multi-floor warehouse simulation
-
----
-
-# 📸 Demo
-
-## Screenshots
+## Project Structure
 
 ```text
-screenshots/
-
-warehouse.png
-
-robot_navigation.png
-
-package_pickup.png
-
-delivery.png
-
-dashboard.png
+warehouse_robot_simulator/
+│
+├── warehouse.py          # Warehouse environment
+├── robot.py              # Robot behavior and state machine
+├── robot_manager.py      # Fleet management
+├── scheduler.py          # Task allocation
+├── collision_manager.py  # Collision detection & avoidance
+├── renderer.py           # Pygame visualization
+├── dashboard.py          # Statistics dashboard
+├── task.py               # Task definitions
+├── settings.py           # Configuration
+├── utils.py              # Helper functions
+├── assets/               # Images and resources
+└── maps/                 # Warehouse layouts
 ```
 
-## Demo GIF
+---
 
-Add a short GIF showing:
+## Robot Workflow
 
-* Robot planning a path
-* Navigating the warehouse
-* Picking up a package
-* Delivering it successfully
+```text
+Task Generated
+      │
+      ▼
+Scheduler Assigns Robot
+      │
+      ▼
+Robot Plans Path (A*)
+      │
+      ▼
+Navigate to Pickup
+      │
+      ▼
+Collect Package
+      │
+      ▼
+Navigate to Destination
+      │
+      ▼
+Deliver Package
+      │
+      ▼
+Return to Idle State
+```
 
 ---
 
-# 📈 Development Roadmap
+## Robot State Machine
 
-## ✅ Level 1
+```text
+Idle
+ │
+ ▼
+Task Assigned
+ │
+ ▼
+Moving to Pickup
+ │
+ ▼
+Picking Package
+ │
+ ▼
+Moving to Delivery
+ │
+ ▼
+Delivering
+ │
+ ▼
+Idle
+```
 
-* Warehouse environment
-* Autonomous robot
-* A* path planning
-* Package pickup
-* Delivery system
-* Mission loop
+---
 
-## 🚧 Phase 2
+## Technologies Used
 
-* Multi-robot fleet
-* Robot Manager
-* Task Manager
-* Task allocation
-* Collision avoidance
-* Fleet dashboard
-* Warehouse analytics
+* **Python 3.11**
+* **Pygame**
+* Object-Oriented Programming (OOP)
+* A* Pathfinding Algorithm
+* Priority Queue (heapq)
+* Modular Software Architecture
 
-## 🔮 Phase 3 (Planned)
+---
 
-* Dynamic obstacles
-* Battery-aware scheduling
-* Autonomous charging
-* AI-based task optimization
+## Future Enhancements
+
+* Multi-floor warehouse support
+* Dynamic obstacle avoidance
+* Battery monitoring system
+* Automatic charging stations
+* Advanced task scheduling algorithms
+* Cooperative multi-robot planning
+* Inventory management system
+* Warehouse heatmaps and analytics
+* Reinforcement Learning-based navigation
 * ROS 2 integration
-* Gazebo simulation
+* Gazebo simulation support
 * Digital Twin implementation
+* MQTT/Cloud monitoring
+* REST API for external integrations
 
 ---
 
-# 🎓 Educational Outcomes
+## Learning Objectives
 
-This project demonstrates practical applications of:
+This project serves as a practical implementation of concepts in:
 
-* Autonomous Mobile Robots (AMRs)
+* Autonomous Mobile Robotics (AMR)
 * Warehouse Automation
-* Path Planning
-* Multi-Agent Systems
-* Robot Fleet Management
-* Motion Planning
 * Artificial Intelligence
-* Industrial Automation
-* Object-Oriented Software Engineering
+* Path Planning Algorithms
+* Multi-Agent Systems
+* Fleet Management
+* Simulation and Visualization
+* Robotics Software Engineering
 
 ---
 
-# 📄 License
+## Getting Started
 
-This project is released under the **MIT License**.
+```bash
+git clone https://github.com/your-username/intelligent-warehouse-robot-simulator.git
+
+cd intelligent-warehouse-robot-simulator
+
+pip install -r requirements.txt
+
+python main.py
+```
 
 ---
 
-# 👨‍💻 Author
+## Contribution
 
-Developed as a robotics and automation project to explore intelligent warehouse systems, autonomous navigation, and scalable multi-robot coordination using Python.
+Contributions are welcome. Feel free to fork the repository, create a feature branch, and submit a pull request. Suggestions, bug reports, and improvements are always appreciated.
+
+---
+
+## License
+
+This project is licensed under the MIT License.
+
+---
+
+## Author
+
+Developed as a robotics and warehouse automation project to explore autonomous navigation, intelligent scheduling, and scalable fleet management for modern fulfillment centers.
